@@ -80,4 +80,5 @@ vite.config.ts.timestamp-*
 .favorites.json
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+.claude/settings.local.json
 .claude/skills/playwright-cli
