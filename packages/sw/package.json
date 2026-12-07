@@ -10,11 +10,11 @@
 	},
 	"devDependencies": {
 		"@typescript-eslint/parser": "7.17.0",
-		"@typescript/lib-webworker": "npm:@types/serviceworker@0.0.67",
+		"@typescript/lib-webworker": "npm:@types/serviceworker@0.0.209",
 		"esbuild": "0.23.1",
 		"eslint-plugin-import": "2.30.0",
-		"idb-keyval": "6.2.1",
-		"nodemon": "3.1.7",
+		"idb-keyval": "6.3.0",
+		"nodemon": "3.1.14",
 		"typescript": "5.6.2"
 	},
 	"type": "module"
