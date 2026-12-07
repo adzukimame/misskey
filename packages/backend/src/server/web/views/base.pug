@@ -28,13 +28,14 @@ html
 		link(rel='preconnect' href='https://cdn.jsdelivr.net')
 		link(rel='stylesheet' href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.12.0/dist/tabler-icons.min.css')
 		link(rel='modulepreload' href=`/vite/${clientEntry.file}`)
+		each file in config.clientEntryImports
+			link(rel='modulepreload' href=`/vite/${file}`)
 
 		if !config.clientManifestExists
 				script(type="module" src="/vite/@vite/client")
 
-		if Array.isArray(clientEntry.css)
-			each href in clientEntry.css
-				link(rel='stylesheet' href=`/vite/${href}`)
+		each href in config.clientEntryCss
+			link(rel='stylesheet' href=`/vite/${href}`)
 
 		title
 			block title

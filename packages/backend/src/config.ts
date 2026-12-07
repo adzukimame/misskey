@@ -175,7 +175,9 @@ export type Config = {
 	authUrl: string;
 	driveUrl: string;
 	userAgent: string;
-	clientEntry: string;
+	clientEntry: ManifestChunk;
+	clientEntryCss: string[];
+	clientEntryImports: string[];
 	clientManifestExists: boolean;
 	mediaProxy: string;
 	externalMediaProxyEnabled: boolean;
@@ -216,12 +218,42 @@ const path = process.env.MISSKEY_CONFIG_YML
 		? resolve(dir, 'test.yml')
 		: resolve(dir, 'default.yml');
 
+type ManifestChunk = {
+	file: string;
+	css?: string[];
+	imports?: string[];
+};
+
+/**
+ * Vite はエントリが静的に import するチャンクの CSS を自動では読み込まないため、HTML 側で link する必要がある
+ * https://vite.dev/guide/backend-integration
+ */
+function collectEntryAssets(manifest: Record<string, ManifestChunk>, entryKey: string): { css: string[]; imports: string[] } {
+	// エントリの CSS には style.scss のグローバルスタイルが含まれ、コンポーネントの CSS がそれを上書きする前提のため先頭に置く
+	const css = new Set<string>(manifest[entryKey].css ?? []);
+	const imports: string[] = [];
+	const visited = new Set<string>([entryKey]);
+
+	const walk = (key: string) => {
+		if (visited.has(key)) return;
+		visited.add(key);
+		const chunk = manifest[key];
+		for (const dep of chunk.imports ?? []) walk(dep);
+		imports.push(chunk.file);
+		for (const file of chunk.css ?? []) css.add(file);
+	};
+	for (const dep of manifest[entryKey].imports ?? []) walk(dep);
+
+	return { css: [...css], imports };
+}
+
 export function loadConfig(): Config {
 	const meta = JSON.parse(fs.readFileSync(`${_dirname}/../../../built/meta.json`, 'utf-8'));
 	const clientManifestExists = fs.existsSync(_dirname + '/../../../built/_vite_/manifest.json');
 	const clientManifest = clientManifestExists ?
 		JSON.parse(fs.readFileSync(`${_dirname}/../../../built/_vite_/manifest.json`, 'utf-8'))
 		: { 'src/_boot_.ts': { file: 'src/_boot_.ts' } };
+	const { css: clientEntryCss, imports: clientEntryImports } = collectEntryAssets(clientManifest, 'src/_boot_.ts');
 	const config = yaml.load(fs.readFileSync(path, 'utf-8')) as Source;
 
 	const url = tryCreateUrl(config.url ?? process.env.MISSKEY_URL ?? '');
@@ -294,6 +326,8 @@ export function loadConfig(): Config {
 			: null,
 		userAgent: `Misskey/${version} (${config.url})`,
 		clientEntry: clientManifest['src/_boot_.ts'],
+		clientEntryCss,
+		clientEntryImports,
 		clientManifestExists: clientManifestExists,
 		perChannelMaxNoteCacheCount: config.perChannelMaxNoteCacheCount ?? 1000,
 		perUserNotificationsMaxCount: config.perUserNotificationsMaxCount ?? 500,
