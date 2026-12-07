@@ -98,6 +98,21 @@ jobs:
           repositories: |
             ${{ steps.repository-name.outputs.name }}
 
+      - name: Get latest release tag
+        id: latest_release
+        run: echo "tag=$(gh release view --json tagName -q .tagName)" >> $GITHUB_OUTPUT
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+
+      # on version changed and no hyphen in version
+      - name: Create versioned release
+        if: ${{ steps.version_changed.outputs.version_changed == 'true' && steps.has_hyphen.outputs.has_hyphen == 'false' }}
+        run: gh release create "$TAG_NAME" ./built.tar.gz --latest --generate-notes --notes-start-tag "$NOTES_START_TAG"
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG_NAME: ${{ steps.current_version.outputs.current_version }}
+          NOTES_START_TAG: ${{ steps.latest_release.outputs.tag }}
+
       - name: Remove existing edge release and tag
         run: |
           gh release delete "edge" -y --cleanup-tag || true
@@ -109,12 +124,3 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           NOTES_START_TAG: ${{ steps.has_hyphen.outputs.has_hyphen == 'true' && steps.previous_version.outputs.previous_version || steps.current_version.outputs.current_version }}
-
-      # on version changed and no hyphen in version
-      - name: Create versioned release
-        if: ${{ steps.version_changed.outputs.version_changed == 'true' && steps.has_hyphen.outputs.has_hyphen == 'false' }}
-        run: gh release create "$TAG_NAME" ./built.tar.gz --latest --generate-notes --notes-start-tag "$NOTES_START_TAG"
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          TAG_NAME: ${{ steps.current_version.outputs.current_version }}
-          NOTES_START_TAG: ${{ steps.previous_version.outputs.previous_version }}
