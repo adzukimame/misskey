@@ -1,6 +1,6 @@
 {
 	"name": "misskey",
-	"version": "2024.10.1020+upstream.2024.10.1",
+	"version": "2024.10.1021+upstream.2024.10.1",
 	"codename": "nasubi",
 	"repository": {
 		"type": "git",
